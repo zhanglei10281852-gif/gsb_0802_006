@@ -1,13 +1,15 @@
 # Nexa UI
 
-## How to Run
+## 环境要求
+
+- Node.js 20+（`node -v` 确认）
+- npm 10+（随 Node 20 自带）
+- 全部开发、测试、构建均在本机完成，不依赖 Docker 或远程构建服务
+
+## 快速开始
 
 ```bash
-# Docker 方式启动（推荐）
-docker-compose up --build -d
-
-# 本地开发
-npm install
+npm ci               # 严格按 package-lock.json 安装依赖（干净目录复现的唯一推荐方式）
 npm run dev          # 组件预览
 npm run docs:dev     # 文档站点
 ```
@@ -18,6 +20,48 @@ npm run docs:dev     # 文档站点
 | -------- | --------------------- | -------------------- |
 | 组件预览 | http://localhost:3000 | Nexa UI 组件演示页面 |
 | 文档站点 | http://localhost:3001 | VitePress 组件文档   |
+
+## 脚本命令
+
+```bash
+npm run dev          # 启动组件预览（Vite，端口 3000）
+npm run test         # 运行全部测试（Vitest + Testing Library，jsdom）
+npm run test:watch   # 监听模式跑测试
+npm run typecheck    # TypeScript 类型检查（vue-tsc --noEmit）
+npm run build        # 构建组件库到 dist/（ES + UMD + style.css + .d.ts）
+npm run preview      # 本地预览组件库构建产物
+npm run docs:dev     # 启动文档站点（VitePress，端口 3001）
+npm run docs:build   # 构建文档到 docs/.vitepress/dist/
+npm run docs:preview # 预览文档构建产物
+npm run verify       # 一键全量校验：typecheck + test + build + docs:build
+```
+
+提交组件改动前，请运行 `npm run verify`，四步全绿再交付。
+
+## 依赖版本说明
+
+版本由 `package.json` 的版本范围 + `package-lock.json` 共同锁定，使用 `npm ci` 保证任何机器安装结果一致。关键版本：
+
+| 依赖 | 版本 | 说明 |
+| ---- | ---- | ---- |
+| vue | ~3.4.21 | 运行时（peerDependency ~3.4.0），不要升到 3.5+，见下方排错 |
+| vite | ^5.4 | 开发与库构建 |
+| typescript | ~5.3.3 | 与 vue-tsc@1.8 配套 |
+| vitest | ^1.6 | 测试框架 |
+| @testing-library/vue | ~8.0.3 | 必须 8.0.x；8.1+ 依赖的 @vue/test-utils 2.5 需要 Vue 3.5 |
+| @vue/test-utils | 2.4.5（精确锁定） | 2.4.6+ 会调用 Vue 3.5 才有的 `app.onUnmount` |
+| unocss | ^0.62 | 原子化 CSS（含 mdi/carbon 图标集） |
+| vitepress | ^1.6 | 文档系统（其内部使用 Vue 3.5，与组件库的 3.4 互不干扰） |
+| vite-plugin-dts | ^3.9 | 生成 .d.ts 类型产物 |
+
+## 失败时的定位方式
+
+- **测试报 `app.onUnmount is not a function`**：依赖被装错。`npm ls @vue/test-utils vue` 确认 test-utils 为 2.4.5、vue 为 3.4.x；不一致则删掉 `node_modules` 和 `package-lock.json` 之外的缓存后重跑 `npm ci`。
+- **测试报 "Found multiple elements"**：`vitest.config.ts` 里 `globals: true` 被关掉，导致 Testing Library 自动清理失效。
+- **构建报 `[unocss] failed to load icon`**：图标集未安装或 `uno.config.ts` 的 `presetIcons.collections` 配置被改。确认 `@iconify-json/mdi`、`@iconify-json/carbon` 在 devDependencies 中。注意：某些终端（如 VS Code 系）会注入 `VSCODE_CWD` 环境变量使 unocss 自动图标加载失效，因此本仓库固定使用显式 collections 配置，请勿改回自动加载。
+- **类型检查报错但与组件无关**：`npm run typecheck` 只检查 `tsconfig.json` 的 include 范围（src + 各配置文件），报错信息中的文件路径即为定位点。
+- **端口被占用**：dev（3000）与 docs（3001）均设置了 `strictPort`，占用时会直接报错退出；先释放端口再启动，不要靠改端口绕过。
+- **构建产物缺少样式**：`dist/style.css` 由 `src/index.ts` 中的 `import "virtual:uno.css"` 与 `./styles/index.css` 共同生成，移除任一导入都会导致产物缺样式。
 
 ## 测试账号
 
@@ -80,13 +124,3 @@ Nexa UI 是一个现代化的 Vue 3 组件库，专注于：
 - ♿ **无障碍** - WCAG 兼容，支持键盘导航和屏幕阅读器
 - ⚡ **高性能** - Tree-shakeable，UnoCSS 原子化样式
 - 🔧 **开发体验** - 完整的 TypeScript 支持
-
-## 脚本命令
-
-```bash
-npm run dev          # 启动组件预览
-npm run build        # 构建生产版本
-npm run test         # 运行测试
-npm run docs:dev     # 启动文档站点
-npm run docs:build   # 构建文档
-```
