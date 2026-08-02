@@ -41,6 +41,8 @@
     "dev": "vite",
     "preview": "vite preview",
     "build": "vite build",
+    "gate": "node scripts/gate.mjs",
+    "gate:no-install": "node scripts/gate.mjs --no-install",
     "verify:pack": "node verify/run.mjs",
     "typecheck": "vue-tsc --noEmit -p tsconfig.json",
     "test": "vitest run",

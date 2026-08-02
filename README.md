@@ -32,6 +32,8 @@ npm ci         # 干净安装，严格按 package-lock.json 还原依赖（推�
 | `npm run typecheck`  | 类型检查（vue-tsc，不产出）   | 仅报错，无文件                  |
 | `npm run build`      | 构建组件库（ES/UMD + 类型）   | `dist/`                         |
 | `npm run verify:pack` | 本地消费者验证（打包→安装→类型→运行）| 临时目录，自动清理        |
+| `npm run gate`       | **质量门禁**：锁定依赖起，串行全量检查 | 无（失败即阻断）           |
+| `npm run gate:no-install` | 同上但跳过重装，仅本地快速复跑 | 无                          |
 | `npm run docs:build` | 构建文档站点                  | `docs/.vitepress/dist/`         |
 | `npm run docs:preview` | 预览已构建的文档            | 本地静态服务                    |
 | `npm run preview`    | 预览组件预览的生产构建        | 本地静态服务                    |
@@ -48,6 +50,35 @@ npm ci         # 干净安装，严格按 package-lock.json 还原依赖（推�
 | `dist/index.d.ts`      | 类型定义（`types`）               |
 
 `vue` 与 `@vueuse/motion` 作为外部依赖不打入产物，由使用方提供。
+
+## 质量门禁（`npm run gate`）
+
+**动机**：曾发生一次依赖缓存事故——一个从未真正跑过文档构建与消费者验证的改动，因缓存显示为「绿」。门禁把前几轮形成的检查固化为**一条串行链路**，从锁定依赖开始，任一阶段失败即阻断后续：
+
+| 顺序 | 阶段            | 命令                  | 阻断的失败       |
+| ---- | --------------- | --------------------- | ---------------- |
+| 1    | 锁定依赖        | `npm ci`              | 依赖不可复现     |
+| 2    | 类型            | `npm run typecheck`   | 类型错误         |
+| 3    | 组件测试        | `npm run test`        | 单测失败         |
+| 4    | 组件构建        | `npm run build`       | 库构建失败       |
+| 5    | 文档构建        | `npm run docs:build`  | 文档构建失败     |
+| 6    | 打包后消费      | `npm run verify:pack` | 安装/类型/运行/边界 |
+
+跑完后还会断言**没有构建产物混入源码**（`dist/`、`dist-preview/`、`docs/.vitepress/dist/`、`*.tgz` 必须仍被 `.gitignore` 忽略）。
+
+- **唯一入口，CI 与本地同源**：CI（[.github/workflows/ci.yml](.github/workflows/ci.yml)）只调用 `npm run gate`，不另写一套检查，避免 CI 与本地各跑一套而漂移。
+- **不用发布凭据、不依赖外部托管构建**：门禁只做校验，从不发布；CI 用 `permissions: contents: read`、无 npm token、无外部构建服务。
+- **不缓存依赖**：CI 的 `setup-node` 刻意不开启依赖缓存，每次 `npm ci` 从锁文件全新安装，正是为了杜绝「缓存假绿」。
+- **Windows 优先**：CI 运行于 `windows-latest`，与贡献者本机一致。
+
+**贡献者在 Windows 上先复现同一问题**：
+
+```bash
+npm run gate              # 从 npm ci 开始，完整复现 CI 的门禁
+npm run gate:no-install   # 依赖已就绪时的快速复跑（跳过重装）
+```
+
+门禁失败时会打印失败**阶段名**与可直接粘贴复现该阶段的命令（如 `npm.cmd run docs:build`），无需通读全部日志即可定位。编排脚本见 [scripts/gate.mjs](scripts/gate.mjs)。
 
 ## 发布边界（公开 API）
 
@@ -106,6 +137,8 @@ npm ci         # 干净安装，严格按 package-lock.json 还原依赖（推�
 | `docs/.vitepress/config.ts` | 文档站点配置                                                |
 | `verify/run.mjs`        | 消费者验证编排：打包→安装→类型检查→运行→断言产物边界             |
 | `verify/fixture/`       | 一次性消费者样例（`smoke.ts` 类型面、`runtime.mjs` 运行面、负例）|
+| `scripts/gate.mjs`      | 质量门禁编排：锁定依赖起串行全量检查 + 构建产物泄漏断言           |
+| `.github/workflows/ci.yml` | CI：Windows 上仅调用 `npm run gate`，无凭据/外部构建/依赖缓存 |
 
 ## 失败时如何定位
 
@@ -119,6 +152,8 @@ npm ci         # 干净安装，严格按 package-lock.json 还原依赖（推�
 - **定位测试单个用例**：`npx vitest run src/components/Button/NButton.test.ts` 只跑指定文件。
 - **`npm run verify:pack` 报「Unexpected files in package」**：有非公开文件进入了 tarball，检查 `package.json > files` 与库构建的 `publicDir`。
 - **`verify:pack` 类型检查失败于负例**：说明 `nexa-ui/src/...` 深路径变得可解析（`exports` 边界被放开），需收回 `exports`。
+- **`npm run gate` 在某阶段中断**：读末尾打印的失败阶段名与复现命令，单独跑该命令定位；修复后重跑 `npm run gate`。
+- **`gate` 报「构建产物混入源码」**：`.gitignore` 丢了对 `dist/`、`dist-preview/`、`docs/.vitepress/dist/` 或 `*.tgz` 的忽略，或某阶段把产物写到了错误目录。
 
 ## 测试账号
 
