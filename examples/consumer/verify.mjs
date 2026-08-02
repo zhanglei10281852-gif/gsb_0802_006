@@ -69,6 +69,34 @@ async function main() {
   check(existsSync(stylePath), "dist/style.css exists in installed package");
   const css = readFileSync(stylePath, "utf8");
   check(css.length > 0, "dist/style.css is non-empty");
+  check(
+    css.includes("--nexa-primary-500") && css.includes("--nexa-surface-900"),
+    "dist/style.css contains Nexa design tokens",
+  );
+  check(
+    css.includes(".bg-primary-600") || css.includes("bg-primary-600"),
+    "dist/style.css contains UnoCSS atomic output",
+  );
+
+  const typeEntryPath = resolve(installedPkgPath, "dist", "index.d.ts");
+  check(existsSync(typeEntryPath), "dist/index.d.ts type entry exists");
+  const typeEntry = readFileSync(typeEntryPath, "utf8");
+  for (const name of expectedComponents) {
+    check(
+      typeEntry.includes(name),
+      `type entry declares "${name}"`,
+    );
+  }
+  const publicTypesFile = readFileSync(
+    resolve(installedPkgPath, "dist", "types", "index.d.ts"),
+    "utf8",
+  );
+  for (const t of ["Size", "Variant", "Status", "Position"]) {
+    check(
+      publicTypesFile.includes(`export type ${t}`),
+      `public type "${t}" is exported from the package`,
+    );
+  }
 
   console.log("\n[4/4] Private source paths are NOT reachable via the package");
   const blocked = [

@@ -7,20 +7,23 @@ import {
   NAvatar,
   NTabs,
   NBreadcrumb,
+  NToast,
   NModal,
   NSkeleton,
   NTable,
   NBadge,
 } from "nexa-ui";
-import type { Size, Variant, Status } from "nexa-ui";
+import type { Size, Variant, Status, Position } from "nexa-ui";
 
 const count = ref(0);
 const name = ref("");
 const modalOpen = ref(false);
+const showToast = ref(false);
 
 const size: Size = "md";
 const variant: Variant = "solid";
 const status: Status = "success";
+const toastPosition: Position = "top-right";
 
 const breadcrumbs = [
   { label: "Home", href: "#" },
@@ -41,6 +44,7 @@ const tableColumns = [
 void size;
 void variant;
 void status;
+void toastPosition;
 </script>
 
 <template>
@@ -66,6 +70,9 @@ void status;
       />
 
       <NButton class="mt" @click="modalOpen = true">Open modal</NButton>
+      <NButton class="mt" variant="outline" @click="showToast = !showToast">
+        Toggle toast
+      </NButton>
     </NCard>
 
     <NCard class="card">
@@ -96,6 +103,15 @@ void status;
         <NButton @click="modalOpen = false">Close</NButton>
       </template>
     </NModal>
+
+    <NToast
+      v-if="showToast"
+      message="Consumer verification toast"
+      type="success"
+      :duration="0"
+      :show-progress="false"
+      @close="showToast = false"
+    />
   </main>
 </template>
 
