@@ -31,6 +31,10 @@ export {
 export * from "./types";
 
 // Styles
+// `virtual:uno.css` makes the build scan every component template and emit the
+// utility classes they use (bg-primary-600, inline-flex, i-mdi-*, ...) into the
+// shipped stylesheet, so consumers get fully styled components from one import.
+import "virtual:uno.css";
 import "./styles/index.css";
 
 // Plugin

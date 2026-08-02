@@ -1,23 +1,89 @@
 # Nexa UI
 
-## How to Run
+现代化 Vue 3 组件库，采用原子设计理念。本仓库是一个**可复现的本地工程**：在干净目录里用 Node.js 20+ 与 npm 即可完成开发预览、测试、类型检查、组件库构建和文档构建，无需 Docker 或远程构建服务。
+
+## 环境要求
+
+| 工具    | 版本         | 说明                                   |
+| ------- | ------------ | -------------------------------------- |
+| Node.js | `>=20.0.0`   | 建议 20 LTS 或更高（已在 20/22 验证）  |
+| npm     | `>=10.0.0`   | 随 Node 20+ 附带                       |
+
+`package.json` 的 `engines` 字段已声明上述版本；依赖版本已在 `package.json` 中锁定，并由 `package-lock.json` 固定。
+
+首次进入仓库：
 
 ```bash
-# Docker 方式启动（推荐）
-docker-compose up --build -d
-
-# 本地开发
-npm install
-npm run dev          # 组件预览
-npm run docs:dev     # 文档站点
+node -v        # 确认 >= 20
+npm ci         # 干净安装，严格按 package-lock.json 还原依赖（推荐）
+# 或 npm install（无 lock 变更时结果一致）
 ```
 
-## Services
+> 用 `npm ci` 而非 `npm install` 可保证新同事在干净目录还原出**完全相同**的依赖树。
 
-| 服务     | 地址                  | 说明                 |
-| -------- | --------------------- | -------------------- |
-| 组件预览 | http://localhost:3000 | Nexa UI 组件演示页面 |
-| 文档站点 | http://localhost:3001 | VitePress 组件文档   |
+## 固定命令
+
+| 命令                 | 作用                          | 产物 / 地址                     |
+| -------------------- | ----------------------------- | ------------------------------- |
+| `npm run dev`        | 启动组件预览（Vite）          | http://localhost:3000           |
+| `npm run docs:dev`   | 启动文档站点（VitePress）     | http://localhost:5173           |
+| `npm test`           | 运行测试（Vitest，单次）      | 控制台报告                      |
+| `npm run test:watch` | 监听模式运行测试              | —                               |
+| `npm run typecheck`  | 类型检查（vue-tsc，不产出）   | 仅报错，无文件                  |
+| `npm run build`      | 构建组件库（ES/UMD + 类型）   | `dist/`                         |
+| `npm run docs:build` | 构建文档站点                  | `docs/.vitepress/dist/`         |
+| `npm run docs:preview` | 预览已构建的文档            | 本地静态服务                    |
+| `npm run preview`    | 预览组件预览的生产构建        | 本地静态服务                    |
+
+组件名称、库入口（`src/index.ts`）和文档示例（`import { NButton } from "nexa-ui"`）的用法保持不变；本工程只恢复工具链，未改写组件库。
+
+### 构建产物（`npm run build`）
+
+| 文件                   | 用途                              |
+| ---------------------- | --------------------------------- |
+| `dist/nexa-ui.js`      | ES module 入口（`module`/`import`）|
+| `dist/nexa-ui.umd.cjs` | UMD/CommonJS 入口（`require`）     |
+| `dist/nexa-ui.css`     | 组件样式（含 UnoCSS 生成的工具类）|
+| `dist/index.d.ts`      | 类型定义（`types`）               |
+
+`vue` 与 `@vueuse/motion` 作为外部依赖不打入产物，由使用方提供。
+
+## 技术栈与关键版本
+
+依赖版本均在 `package.json` 中固定（不使用 `^`/`~` 浮动，`peerDependencies` 除外）：
+
+- Vue `3.4.38` + Composition API + TypeScript `5.4.5`
+- Vite `5.4.11` + `@vitejs/plugin-vue` `5.1.4`（预览与库构建）
+- `vite-plugin-dts` `4.2.4`（生成 `.d.ts`）
+- UnoCSS `0.62.4`（原子化 CSS，配 `@iconify-json/mdi`、`@iconify-json/carbon` 图标）
+- `@vueuse/motion` `2.2.6`（Modal/Toast 动画）
+- VitePress `1.4.1`（文档）
+- Vitest `2.1.4` + `@testing-library/vue` `8.1.0` + jsdom `24.1.3`（测试）
+- `vue-tsc` `2.1.10`（类型检查）
+
+## 工程配置一览
+
+| 文件                    | 职责                                                             |
+| ----------------------- | ---------------------------------------------------------------- |
+| `vite.config.ts`        | 预览开发服务 + 组件库构建（`@` 别名、库入口、外部依赖）          |
+| `uno.config.ts`         | UnoCSS：颜色令牌、`nexa-transition`/`nexa-focus-ring` 快捷类、图标 |
+| `tsconfig.json`         | 类型检查配置（`@/*` 别名、严格模式）                            |
+| `vitest.config.ts`      | 测试配置（jsdom 环境、`@` 别名）                                |
+| `vitest.setup.ts`       | 全局注册 `v-motion` 指令，避免测试告警                          |
+| `env.d.ts`              | `*.vue`、`virtual:uno.css` 等类型声明                           |
+| `index.html`            | 组件预览入口                                                    |
+| `docs/.vitepress/config.ts` | 文档站点配置                                                |
+
+## 失败时如何定位
+
+- **`npm ci` 报 engine 不满足**：`node -v` 低于 20，升级 Node 后重试。
+- **依赖装不上 / 结果不一致**：删除 `node_modules` 后 `npm ci`，严格按 lock 还原。
+- **`npm run dev` 端口被占**：3000 被占用时 Vite 会自动切换到下一个可用端口，看终端输出的实际地址即可。
+- **类型报错 `Cannot find module '@/...'`**：`@/*` 别名同时在 `tsconfig.json`、`vite.config.ts`、`vitest.config.ts` 中声明，三处需一致。
+- **测试报 `Failed to resolve directive: motion`**：确认 `vitest.setup.ts` 已在 `vitest.config.ts` 的 `setupFiles` 中注册。
+- **`npm run build` 后组件无样式**：库入口 `src/index.ts` 需 `import "virtual:uno.css"`，否则 UnoCSS 工具类不会进入 `dist/nexa-ui.css`。
+- **`npm run typecheck` 报 `Cannot find name 'process'`/`node:url`**：确认 `@types/node` 已安装且 `tsconfig.json` 的 `types` 含 `node`。
+- **定位测试单个用例**：`npx vitest run src/components/Button/NButton.test.ts` 只跑指定文件。
 
 ## 测试账号
 
