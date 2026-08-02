@@ -25,12 +25,17 @@
   --nexa-surface-900: #0f172a;
 
   /* Semantic Colors */
+  --nexa-success-100: #dcfce7;
   --nexa-success-500: #22c55e;
   --nexa-success-600: #16a34a;
+  --nexa-success-700: #15803d;
+  --nexa-warning-100: #fef3c7;
   --nexa-warning-500: #f59e0b;
   --nexa-warning-600: #d97706;
+  --nexa-error-100: #fee2e2;
   --nexa-error-500: #ef4444;
   --nexa-error-600: #dc2626;
+  --nexa-info-100: #dbeafe;
   --nexa-info-500: #3b82f6;
   --nexa-info-600: #2563eb;
 

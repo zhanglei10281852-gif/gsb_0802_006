@@ -1,14 +1,6 @@
 <script setup lang="ts" generic="T extends Record<string, unknown>">
 import { computed, ref, reactive, onMounted, onUnmounted } from 'vue'
-
-interface Column<T> {
-  key: keyof T
-  label: string
-  sortable?: boolean
-  filterable?: boolean
-  resizable?: boolean
-  width?: string
-}
+import type { Column } from './types'
 
 interface Props {
   data: T[]
