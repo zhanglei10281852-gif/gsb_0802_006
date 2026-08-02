@@ -25,3 +25,7 @@ coverage/
 .cache/
 docs/.vitepress/cache/
 docs/.vitepress/dist/
+
+# Local package-consumer verification
+.package-test/
+*.tgz

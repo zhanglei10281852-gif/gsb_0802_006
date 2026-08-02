@@ -2,9 +2,15 @@
 
 ## 安装
 
+::: warning 当前分发方式
+Nexa UI 尚未发布到 npm registry。当前通过本地打包产物安装：在 nexa-ui 仓库根目录执行 `npm run build && npm pack`，然后在你的项目中执行：
+
 ```bash
-npm install nexa-ui
+npm install /path/to/nexa-ui-0.1.0.tgz
 ```
+
+待正式发布后，可直接使用 `npm install nexa-ui`。
+:::
 
 ## 全局注册
 

@@ -6,3 +6,12 @@ export type Position =
   | "top-right"
   | "bottom-left"
   | "bottom-right";
+
+export interface Column<T = Record<string, unknown>> {
+  key: keyof T;
+  label: string;
+  sortable?: boolean;
+  filterable?: boolean;
+  resizable?: boolean;
+  width?: string;
+}
