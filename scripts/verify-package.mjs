@@ -82,6 +82,21 @@ for (const f of packedFiles) {
 }
 ok("无 src/、docs/、演示页、配置文件等私有内容");
 
+// 样式入口内容断言：dist/style.css 必须同时包含设计变量、UnoCSS 工具类与图标，
+// 否则文档约定的 `import "nexa-ui/style.css"` 无法还原组件外观
+step = "样式入口内容检查";
+const styleCss = fs.readFileSync(path.join(root, "dist", "style.css"), "utf8");
+const styleExpectations = [
+  ["--nexa-primary-500", "设计变量（variables.css）"],
+  [".nexa-transition", "UnoCSS 快捷类"],
+  [".bg-primary-600", "UnoCSS 工具类"],
+  [".i-mdi-check", "Iconify 图标"],
+];
+for (const [needle, label] of styleExpectations) {
+  if (!styleCss.includes(needle)) fail(`dist/style.css 缺少${label}（${needle}），样式入口不完整`);
+}
+ok("样式入口完整（设计变量 + 工具类 + 快捷类 + 图标）");
+
 // ---------- 3. 搭建消费者项目并安装产物 ----------
 step = "安装消费者依赖";
 console.log("\n[3/6] 搭建消费者项目并安装 tgz");
