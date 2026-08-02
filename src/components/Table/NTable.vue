@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="T extends Record<string, unknown>">
 import { computed, ref, reactive, onMounted, onUnmounted } from 'vue'
 
-interface Column<T> {
+export interface Column<T> {
   key: keyof T
   label: string
   sortable?: boolean
