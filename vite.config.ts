@@ -25,6 +25,7 @@ export default defineConfig({
     strictPort: true,
   },
   build: {
+    copyPublicDir: false,
     lib: {
       entry: fileURLToPath(new URL("./src/index.ts", import.meta.url)),
       name: "NexaUI",

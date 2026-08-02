@@ -33,10 +33,35 @@ npm run preview      # 本地预览组件库构建产物
 npm run docs:dev     # 启动文档站点（VitePress，端口 3001）
 npm run docs:build   # 构建文档到 docs/.vitepress/dist/
 npm run docs:preview # 预览文档构建产物
-npm run verify       # 一键全量校验：typecheck + test + build + docs:build
+npm run test:package # 本地消费者验证：用真实打包产物检查安装/类型/运行时/边界
+npm run verify       # 一键全量校验：typecheck + test + build + docs:build + test:package
 ```
 
-提交组件改动前，请运行 `npm run verify`，四步全绿再交付。
+提交组件改动前，请运行 `npm run verify`，五步全绿再交付。
+
+## 发布边界与本地消费者验证
+
+接入方只允许使用正式入口，私有路径会被 `package.json` 的 `exports` 拦截：
+
+```ts
+import NexaUI, { NButton } from "nexa-ui"; // ✅ 插件安装 / 按需引入
+import type { Size, Variant, Status, Column } from "nexa-ui"; // ✅ 公开类型
+import "nexa-ui/style.css"; // ✅ 唯一样式入口
+import NButton from "nexa-ui/src/components/Button/NButton.vue"; // ❌ 解析与类型层面均被拒绝
+```
+
+发布物由 `files: ["dist"]` 白名单控制：只含 `dist/`（ES/UMD 产物、`.d.ts`、`style.css`）、`package.json`、`README.md`。`src/`、`docs/`、演示页（App.vue/main.ts/index.html）、工程配置均不会进入 tarball；库构建已关闭 `copyPublicDir`，`public/` 下的演示资产也不会混入 `dist/`。
+
+`npm run test:package` 在不发布 npm 的前提下完成端到端验证（脚本见 `scripts/verify-package.mjs`）：
+
+1. 重新构建并 `npm pack` 出本地 tgz；
+2. 断言 tarball 必需文件齐全、无私有内容；
+3. 在临时目录 `.package-test/consumer` 中按锁定版本安装该 tgz（vue 3.4.38、typescript 5.3.3、vite 5.4.21、vue-tsc 1.8.27、@vitejs/plugin-vue 5.2.4，与根 lockfile 一致）；
+4. 检查 `nexa-ui`、`nexa-ui/style.css` 解析指向 `dist/`，私有路径被拒绝；
+5. `vue-tsc` 验证类型与 SFC 用法，并以负向用例确认 `nexa-ui/src/*` 无法通过类型检查；
+6. Node SSR 渲染验证插件安装与组件运行时，再用 Vite 构建消费者应用确认样式生效。
+
+验证通过后临时目录自动清理；失败时保留在 `.package-test/` 供排查。
 
 ## 依赖版本说明
 
