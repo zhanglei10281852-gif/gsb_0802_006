@@ -2,11 +2,15 @@
 //
 // It does NOT publish to npm. Instead it:
 //   1. builds the library and `npm pack`s the real tarball,
-//   2. installs that tarball into a throwaway consumer project,
-//   3. type-checks the consumer (formal entry + types must work; a deep
+//   2. asserts the tarball contains only the intended public artifacts,
+//   3. cross-checks the PUBLIC CAPABILITY SURFACE across the four points a
+//      release owner observes — built type declarations, style entry, docs, and
+//      the installed consumer — against verify/public-api.json (the single
+//      source of truth); any drift fails here, identically local and in the gate,
+//   4. installs that tarball into a throwaway consumer project,
+//   5. type-checks the consumer (formal entry + full type surface; a deep
 //      `nexa-ui/src/...` import must be rejected),
-//   4. runs the consumer at runtime (plugin install + component render),
-//   5. asserts the tarball contains only the intended public artifacts.
+//   6. runs the consumer at runtime (plugin install + render of all components).
 //
 // Versions are pinned to the root package.json so a clean run reproduces the
 // same result the first round established.
@@ -25,6 +29,12 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(fileURLToPath(import.meta.url), "..", "..");
 const fixture = join(root, "verify", "fixture");
+const manifest = JSON.parse(
+  readFileSync(join(root, "verify", "public-api.json"), "utf8").replace(
+    /^\uFEFF/,
+    "",
+  ),
+);
 const npm = process.platform === "win32" ? "npm.cmd" : "npm";
 
 function run(cmd, args, cwd) {
@@ -42,11 +52,83 @@ function pinnedVersions() {
     vue: pkg.devDependencies.vue,
     typescript: pkg.devDependencies.typescript,
     "vue-tsc": pkg.devDependencies["vue-tsc"],
+    "@vueuse/motion": pkg.dependencies["@vueuse/motion"],
   };
 }
 
 function step(msg) {
   console.log(`\n▶ ${msg}`);
+}
+
+// Cross-check the public capability surface across the four points a release
+// owner observes, all against verify/public-api.json:
+//   (1) built type declarations  dist/index.d.ts
+//   (2) style entry              dist/nexa-ui.css  (nexa-ui/style.css export)
+//   (3) docs                     a page + sidebar link per component
+//   (4) consumer fixture         imports/renders every component + uses every type
+// A mismatch anywhere throws, so drift fails identically in local runs and CI.
+function crossCheckPublicSurface() {
+  const { components, types, componentDocPages } = manifest;
+  const problems = [];
+
+  // (1) Built type declarations must export every component and type.
+  const dts = readFileSync(join(root, "dist", "index.d.ts"), "utf8");
+  for (const name of components) {
+    const re = new RegExp(`export declare const ${name}\\b`);
+    if (!re.test(dts)) problems.push(`dist/index.d.ts missing component export: ${name}`);
+  }
+  for (const t of types) {
+    const re = new RegExp(`export declare (type|interface) ${t}\\b`);
+    if (!re.test(dts)) problems.push(`dist/index.d.ts missing type export: ${t}`);
+  }
+
+  // (2) Style entry (nexa-ui/style.css -> dist/nexa-ui.css) exists and is real.
+  const cssPath = join(root, "dist", "nexa-ui.css");
+  if (!existsSync(cssPath) || readFileSync(cssPath, "utf8").trim().length === 0) {
+    problems.push("style entry dist/nexa-ui.css is missing or empty");
+  }
+
+  // (3) Docs: every component has a markdown page AND a sidebar link.
+  const sidebar = readFileSync(
+    join(root, "docs", ".vitepress", "config.ts"),
+    "utf8",
+  );
+  for (const name of components) {
+    const slug = componentDocPages[name];
+    if (!slug) {
+      problems.push(`manifest has no doc page mapping for ${name}`);
+      continue;
+    }
+    if (!existsSync(join(root, "docs", "components", `${slug}.md`))) {
+      problems.push(`docs page missing for ${name}: docs/components/${slug}.md`);
+    }
+    if (!sidebar.includes(`/components/${slug}`)) {
+      problems.push(`docs sidebar link missing for ${name}: /components/${slug}`);
+    }
+  }
+
+  // (4) Consumer fixture must observe every component and every type, so the
+  //     runtime/type check below actually covers the whole advertised surface.
+  const smoke = readFileSync(join(fixture, "src", "smoke.ts"), "utf8");
+  const runtime = readFileSync(join(fixture, "runtime.mjs"), "utf8");
+  for (const name of components) {
+    if (!smoke.includes(name)) problems.push(`consumer type fixture omits component: ${name}`);
+    if (!runtime.includes(name)) problems.push(`consumer runtime fixture omits component: ${name}`);
+  }
+  for (const t of types) {
+    if (!smoke.includes(t)) problems.push(`consumer type fixture omits type: ${t}`);
+  }
+
+  if (problems.length) {
+    throw new Error(
+      "Public surface drift detected (docs / artifact / style / consumer disagree):\n" +
+        problems.map((p) => `  - ${p}`).join("\n"),
+    );
+  }
+  console.log(
+    `  ${components.length} components + ${types.length} types agree across ` +
+      "types(dist), style entry, docs, and consumer.",
+  );
 }
 
 const consumer = mkdtempSync(join(tmpdir(), "nexa-consumer-"));
@@ -83,6 +165,9 @@ try {
   }
   console.log(`  package files: ${files.join(", ")}`);
 
+  step("Cross-checking public surface across the four observers");
+  crossCheckPublicSurface();
+
   step("Setting up throwaway consumer project");
   cpSync(fixture, consumer, { recursive: true });
   const pins = pinnedVersions();
@@ -96,6 +181,7 @@ try {
         dependencies: {
           "nexa-ui": `file:${tarball.replace(/\\/g, "/")}`,
           vue: pins.vue,
+          "@vueuse/motion": pins["@vueuse/motion"],
         },
         devDependencies: {
           typescript: pins.typescript,

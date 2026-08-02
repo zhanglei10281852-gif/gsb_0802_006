@@ -2,6 +2,8 @@
 
 现代化 Vue 3 组件库，采用原子设计理念。本仓库是一个**可复现的本地工程**：在干净目录里用 Node.js 20+ 与 npm 即可完成开发预览、测试、类型检查、组件库构建和文档构建，无需 Docker 或远程构建服务。
 
+> 贡献者与发布负责人请先读 [CONTRIBUTING.md](CONTRIBUTING.md)——一份可执行的交接说明，覆盖日常开发、质量检查、发布前验证与「本题不实际发布」的边界。
+
 ## 环境要求
 
 | 工具    | 版本         | 说明                                   |
@@ -99,16 +101,17 @@ npm run gate:no-install   # 依赖已就绪时的快速复跑（跳过重装）
 
 ## 本地消费者验证（`npm run verify:pack`）
 
-一条**完全本地**、不发布到 npm 的验证链路，用真实打包产物证明「装得上、类型对、能用」：
+一条**完全本地**、不发布到 npm 的验证链路，用真实打包产物证明「装得上、类型对、能用」，并确保**文档、组件产物、样式入口、打包后消费者**看到的是同一组公开能力：
 
 1. `npm run build` 构建库并 `npm pack` 出真实 tarball；
 2. 断言 tarball **只含**上述公开产物（`src/`/`docs/`/预览资源泄漏即失败）；
-3. 在系统临时目录建一个一次性消费者工程，用 `file:` 安装该 tarball（依赖版本沿用根 `package.json` 固定的 `vue`/`typescript`/`vue-tsc`）；
-4. 用 `vue-tsc` 对消费者做类型检查：正向验证入口具名导入、默认插件、类型可用；反向用 [deep-import.negative.ts](verify/fixture/deep-import.negative.ts) 断言 `nexa-ui/src/...` 深路径**无法解析**；
-5. 用 Node 实际执行 [runtime.mjs](verify/fixture/runtime.mjs)：`app.use(NexaUI)` 后 SSR 渲染组件，校验产物在运行期可用；
-6. 结束后自动清理临时工程与 tarball。
+3. **四方一致性核对**（对照唯一事实源 [verify/public-api.json](verify/public-api.json)）：产物类型声明 `dist/index.d.ts` 导出每个组件与类型、样式入口 `dist/nexa-ui.css` 存在且非空、文档为每个组件提供页面 + 侧边栏链接、消费者样例引用全部组件与类型——任一处不一致即失败；
+4. 在系统临时目录建一个一次性消费者工程，用 `file:` 安装该 tarball（依赖版本沿用根 `package.json` 固定的 `vue`/`typescript`/`vue-tsc`/`@vueuse/motion`）；
+5. 用 `vue-tsc` 对消费者做类型检查：正向验证入口具名导入、默认插件、全部类型可用；反向用 [deep-import.negative.ts](verify/fixture/deep-import.negative.ts) 断言 `nexa-ui/src/...` 深路径**无法解析**；
+6. 用 Node 实际执行 [runtime.mjs](verify/fixture/runtime.mjs)：`app.use(NexaUI)` 后 SSR 渲染**全部 11 个组件**，校验产物在运行期可用；
+7. 结束后自动清理临时工程与 tarball。
 
-固定验证资产在 [verify/](verify/) 目录：`run.mjs`（编排）与 `fixture/`（消费者样例）。整条链路不修改任何组件 API。
+固定验证资产在 [verify/](verify/) 目录：`run.mjs`（编排）、`public-api.json`（公开能力面事实源）与 `fixture/`（消费者样例）。整条链路不修改任何组件 API。
 
 ## 技术栈与关键版本
 
@@ -135,10 +138,12 @@ npm run gate:no-install   # 依赖已就绪时的快速复跑（跳过重装）
 | `env.d.ts`              | `*.vue`、`virtual:uno.css` 等类型声明                           |
 | `index.html`            | 组件预览入口                                                    |
 | `docs/.vitepress/config.ts` | 文档站点配置                                                |
-| `verify/run.mjs`        | 消费者验证编排：打包→安装→类型检查→运行→断言产物边界             |
+| `verify/run.mjs`        | 消费者验证编排：打包→断言产物边界→四方一致性核对→安装→类型检查→运行 |
+| `verify/public-api.json` | 公开能力面的唯一事实源（11 组件 + 5 类型 + 样式入口）           |
 | `verify/fixture/`       | 一次性消费者样例（`smoke.ts` 类型面、`runtime.mjs` 运行面、负例）|
 | `scripts/gate.mjs`      | 质量门禁编排：锁定依赖起串行全量检查 + 构建产物泄漏断言           |
 | `.github/workflows/ci.yml` | CI：Windows 上仅调用 `npm run gate`，无凭据/外部构建/依赖缓存 |
+| `CONTRIBUTING.md`       | 贡献者手册：日常开发、质量检查、发布前验证、不发布边界           |
 
 ## 失败时如何定位
 
@@ -152,6 +157,7 @@ npm run gate:no-install   # 依赖已就绪时的快速复跑（跳过重装）
 - **定位测试单个用例**：`npx vitest run src/components/Button/NButton.test.ts` 只跑指定文件。
 - **`npm run verify:pack` 报「Unexpected files in package」**：有非公开文件进入了 tarball，检查 `package.json > files` 与库构建的 `publicDir`。
 - **`verify:pack` 类型检查失败于负例**：说明 `nexa-ui/src/...` 深路径变得可解析（`exports` 边界被放开），需收回 `exports`。
+- **`verify:pack` 报「Public surface drift detected」**：文档 / 产物类型 / 样式入口 / 消费者样例与 [verify/public-api.json](verify/public-api.json) 不一致；按提示的具体条目在五处（`src/index.ts`、`src/types`、文档、`verify/fixture/*`、`public-api.json`）同步。
 - **`npm run gate` 在某阶段中断**：读末尾打印的失败阶段名与复现命令，单独跑该命令定位；修复后重跑 `npm run gate`。
 - **`gate` 报「构建产物混入源码」**：`.gitignore` 丢了对 `dist/`、`dist-preview/`、`docs/.vitepress/dist/` 或 `*.tgz` 的忽略，或某阶段把产物写到了错误目录。
 
