@@ -54,6 +54,48 @@ npm run dev
 | `npm run docs:preview` | 预览文档构建产物 | http://localhost:3001 |
 | `npm run pack:local` | 将组件库打包为本地 tarball（不发布到 npm） | `nexa-ui-0.1.0.tgz` |
 | `npm run verify:consumer` | 完整的消费者验证：构建 → pack → 在隔离工程中安装 → 类型检查 → 构建 → 边界校验 | 见下文「消费者验证」 |
+| `npm run quality-gate` | **仓库质量门禁（本地与 CI 唯一入口）**：从锁定依赖开始依次运行全部阻断检查 | 见下文「质量门禁」 |
+
+## 质量门禁
+
+提交 / PR 必须通过一条端到端门禁，它从锁定依赖开始，逐阶段阻断失败，且**本地和 CI 执行的是同一套命令**（不会出现 CI 绿、本地红或反过来）：
+
+```powershell
+npm run quality-gate
+```
+
+由 [scripts/quality-gate.ps1](scripts/quality-gate.ps1) 编排，依次执行（任一阶段非零退出码即终止）：
+
+| 阶段 | 命令 | 阻断内容 |
+| --- | --- | --- |
+| 1. 锁定依赖 | `npm ci` | 与 `package-lock.json` 不一致、Node 版本低于 20（`.npmrc` 中 `engine-strict=true`） |
+| 2. 类型检查 | `npm run typecheck` | `vue-tsc` 类型错误 |
+| 3. 组件测试 | `npm run test` | Vitest 单测失败（112 个用例） |
+| 4. 组件构建 | `npm run build:lib` | ESM/UMD/d.ts/style.css 产物生成失败 |
+| 5. 文档构建 | `npm run docs:build` | VitePress 文档构建失败 |
+| 6. 打包后消费 | `npm pack` + `verify-consumer.ps1 -SkipBuild` | 产物无法被真实项目安装、类型/构建/公开边界校验失败 |
+
+阶段 6 复用阶段 4 的 `dist/` 重新打 tarball，并在隔离工程 [examples/consumer/](examples/consumer/) 中安装该 tarball 验证，确保「未真正打包消费」的改动无法混过门禁。第二轮确定的公开边界（`files: ["dist"]`、`exports` 只暴露 `.` 与 `./style.css`）在该阶段被断言守护。
+
+### 在 Windows 上复现 CI 的同一问题
+
+```powershell
+# 干净复现：删除依赖与构建产物后，从锁定依赖跑完整门禁
+Remove-Item -Recurse -Force node_modules, dist, dist-app -ErrorAction SilentlyContinue
+npm run quality-gate
+```
+
+若依赖已准备好（如 CI 缓存后），可跳过安装阶段，但其余检查不变：
+
+```powershell
+npm run quality-gate -- -SkipInstall
+```
+
+### 持续集成
+
+[.github/workflows/quality-gate.yml](.github/workflows/quality-gate.yml) 在 `windows-latest` + Node 20 / 22 两个版本矩阵上运行，仅授予 `contents: read` 权限，**不配置任何发布凭据、Docker 或远程构建服务**。CI 先 `npm ci`，再调用同一个 `npm run quality-gate -- -SkipInstall`，因此与本地命令完全一致。
+
+构建产物（`dist/`、`dist-app/`、`coverage/`、`docs/.vitepress/dist/`、`*.tgz`、消费者工程的 `node_modules/` 等）均在 `.gitignore` 中，门禁不会把一时的构建输出混进源码。
 
 ### 推荐的提交流程
 

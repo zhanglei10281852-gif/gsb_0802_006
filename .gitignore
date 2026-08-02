@@ -6,6 +6,10 @@ dist/
 dist-app/
 *.local
 
+# Vite / tooling cache
+.cache/
+.vite/
+
 # Editor
 .vscode/*
 !.vscode/extensions.json
@@ -31,3 +35,4 @@ docs/.vitepress/dist/
 *.tgz
 examples/consumer/node_modules/
 examples/consumer/dist-consumer/
+examples/consumer/package-lock.json

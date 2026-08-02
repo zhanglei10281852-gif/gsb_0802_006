@@ -43,7 +43,8 @@
     "docs:build": "vitepress build docs",
     "docs:preview": "vitepress preview docs --port 3001",
     "pack:local": "npm pack --ignore-scripts",
-    "verify:consumer": "powershell -ExecutionPolicy Bypass -File scripts/verify-consumer.ps1"
+    "verify:consumer": "powershell -ExecutionPolicy Bypass -File scripts/verify-consumer.ps1",
+    "quality-gate": "powershell -ExecutionPolicy Bypass -File scripts/quality-gate.ps1"
   },
   "peerDependencies": {
     "vue": "~3.4.0"
