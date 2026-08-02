@@ -31,6 +31,7 @@ npm ci         # 干净安装，严格按 package-lock.json 还原依赖（推�
 | `npm run test:watch` | 监听模式运行测试              | —                               |
 | `npm run typecheck`  | 类型检查（vue-tsc，不产出）   | 仅报错，无文件                  |
 | `npm run build`      | 构建组件库（ES/UMD + 类型）   | `dist/`                         |
+| `npm run verify:pack` | 本地消费者验证（打包→安装→类型→运行）| 临时目录，自动清理        |
 | `npm run docs:build` | 构建文档站点                  | `docs/.vitepress/dist/`         |
 | `npm run docs:preview` | 预览已构建的文档            | 本地静态服务                    |
 | `npm run preview`    | 预览组件预览的生产构建        | 本地静态服务                    |
@@ -47,6 +48,36 @@ npm ci         # 干净安装，严格按 package-lock.json 还原依赖（推�
 | `dist/index.d.ts`      | 类型定义（`types`）               |
 
 `vue` 与 `@vueuse/motion` 作为外部依赖不打入产物，由使用方提供。
+
+## 发布边界（公开 API）
+
+接入方只能通过**正式入口**消费本包，不能引用 `src/` 下的私有路径：
+
+- **入口**：`import { NButton, ... } from "nexa-ui"`（具名组件与类型）
+- **插件安装**：`import NexaUI from "nexa-ui"; app.use(NexaUI)`（默认导出）
+- **样式**：`import "nexa-ui/style.css"`
+- **类型**：`import type { Size, Variant, Status, Position, Column } from "nexa-ui"`
+
+边界由三层收紧，互为保险：
+
+1. `package.json > exports` 只暴露 `.`、`./style.css`、`./package.json`。Node 的 exports 封装会**拒绝** `nexa-ui/src/...` 这类深路径导入。
+2. `package.json > files` 只允许打包 `dist/` 下的 4 个产物；`src/`、`docs/`、`index.html`、预览页面不会进入发布物。
+3. 库构建关闭 `publicDir`，预览用的 `public/vite.svg` 不会被拷进 `dist/`。
+
+`npm pack --dry-run` 应始终只列出：`package.json`、`README.md`、`dist/nexa-ui.js`、`dist/nexa-ui.umd.cjs`、`dist/nexa-ui.css`、`dist/index.d.ts`。
+
+## 本地消费者验证（`npm run verify:pack`）
+
+一条**完全本地**、不发布到 npm 的验证链路，用真实打包产物证明「装得上、类型对、能用」：
+
+1. `npm run build` 构建库并 `npm pack` 出真实 tarball；
+2. 断言 tarball **只含**上述公开产物（`src/`/`docs/`/预览资源泄漏即失败）；
+3. 在系统临时目录建一个一次性消费者工程，用 `file:` 安装该 tarball（依赖版本沿用根 `package.json` 固定的 `vue`/`typescript`/`vue-tsc`）；
+4. 用 `vue-tsc` 对消费者做类型检查：正向验证入口具名导入、默认插件、类型可用；反向用 [deep-import.negative.ts](verify/fixture/deep-import.negative.ts) 断言 `nexa-ui/src/...` 深路径**无法解析**；
+5. 用 Node 实际执行 [runtime.mjs](verify/fixture/runtime.mjs)：`app.use(NexaUI)` 后 SSR 渲染组件，校验产物在运行期可用；
+6. 结束后自动清理临时工程与 tarball。
+
+固定验证资产在 [verify/](verify/) 目录：`run.mjs`（编排）与 `fixture/`（消费者样例）。整条链路不修改任何组件 API。
 
 ## 技术栈与关键版本
 
@@ -73,6 +104,8 @@ npm ci         # 干净安装，严格按 package-lock.json 还原依赖（推�
 | `env.d.ts`              | `*.vue`、`virtual:uno.css` 等类型声明                           |
 | `index.html`            | 组件预览入口                                                    |
 | `docs/.vitepress/config.ts` | 文档站点配置                                                |
+| `verify/run.mjs`        | 消费者验证编排：打包→安装→类型检查→运行→断言产物边界             |
+| `verify/fixture/`       | 一次性消费者样例（`smoke.ts` 类型面、`runtime.mjs` 运行面、负例）|
 
 ## 失败时如何定位
 
@@ -84,6 +117,8 @@ npm ci         # 干净安装，严格按 package-lock.json 还原依赖（推�
 - **`npm run build` 后组件无样式**：库入口 `src/index.ts` 需 `import "virtual:uno.css"`，否则 UnoCSS 工具类不会进入 `dist/nexa-ui.css`。
 - **`npm run typecheck` 报 `Cannot find name 'process'`/`node:url`**：确认 `@types/node` 已安装且 `tsconfig.json` 的 `types` 含 `node`。
 - **定位测试单个用例**：`npx vitest run src/components/Button/NButton.test.ts` 只跑指定文件。
+- **`npm run verify:pack` 报「Unexpected files in package」**：有非公开文件进入了 tarball，检查 `package.json > files` 与库构建的 `publicDir`。
+- **`verify:pack` 类型检查失败于负例**：说明 `nexa-ui/src/...` 深路径变得可解析（`exports` 边界被放开），需收回 `exports`。
 
 ## 测试账号
 

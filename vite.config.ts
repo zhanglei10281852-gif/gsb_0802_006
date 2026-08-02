@@ -12,6 +12,10 @@ import dts from "vite-plugin-dts";
 const isLib = process.env.LIB === "1" || process.env.NODE_ENV === "production";
 
 export default defineConfig({
+  // In library mode do NOT copy public/ (e.g. vite.svg) into dist — that folder
+  // only serves the local preview. The published package must contain solely the
+  // built library artifacts. The preview build keeps the default public dir.
+  publicDir: isLib ? false : "public",
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),

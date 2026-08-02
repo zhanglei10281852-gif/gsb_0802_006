@@ -6,6 +6,9 @@ dist/
 dist-preview/
 *.local
 
+# Packed tarball (produced by npm pack / verify:pack)
+*.tgz
+
 # Editor
 .vscode/*
 !.vscode/extensions.json

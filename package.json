@@ -17,7 +17,10 @@
     "npm": ">=10.0.0"
   },
   "files": [
-    "dist"
+    "dist/nexa-ui.js",
+    "dist/nexa-ui.umd.cjs",
+    "dist/nexa-ui.css",
+    "dist/index.d.ts"
   ],
   "main": "./dist/nexa-ui.umd.cjs",
   "module": "./dist/nexa-ui.js",
@@ -38,6 +41,7 @@
     "dev": "vite",
     "preview": "vite preview",
     "build": "vite build",
+    "verify:pack": "node verify/run.mjs",
     "typecheck": "vue-tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
