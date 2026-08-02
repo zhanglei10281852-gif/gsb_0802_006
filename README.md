@@ -52,14 +52,17 @@ npm run dev
 | `npm run docs:dev` | 启动文档站点开发服务器（VitePress） | http://localhost:3001 |
 | `npm run docs:build` | 构建文档静态站点 | `docs/.vitepress/dist/` |
 | `npm run docs:preview` | 预览文档构建产物 | http://localhost:3001 |
+| `npm run pack:local` | 将组件库打包为本地 tarball（不发布到 npm） | `nexa-ui-0.1.0.tgz` |
+| `npm run verify:consumer` | 完整的消费者验证：构建 → pack → 在隔离工程中安装 → 类型检查 → 构建 → 边界校验 | 见下文「消费者验证」 |
 
 ### 推荐的提交流程
 
 ```powershell
-npm run typecheck   # 类型必须通过
-npm run test        # 112 个用例必须全绿
-npm run build:lib   # 组件库产物必须能生成
-npm run docs:build  # 文档必须能构建
+npm run typecheck        # 类型必须通过
+npm run test             # 112 个用例必须全绿
+npm run build:lib        # 组件库产物必须能生成
+npm run docs:build       # 文档必须能构建
+npm run verify:consumer  # 打包产物必须能被真实项目安装和使用
 ```
 
 ## 技术栈与锁定版本
@@ -109,14 +112,59 @@ npm run docs:build  # 文档必须能构建
 - `style.css` —— 全量样式（含 UnoCSS 原子类与设计令牌）
 - `index.d.ts` 及 `components/**/*.d.ts` —— TypeScript 类型声明
 
-`package.json` 的 `exports` 字段已配置：
+`@vueuse/motion` 会被默认插件自动注册；Vue 作为 peerDependency，不会被打进产物。
+
+## 公开边界（接入方式）
+
+发布包通过 `package.json` 的 `"files": ["dist"]` 与 `exports` 字段收紧，**接入方只能使用正式入口**：
 
 ```ts
+// 正式入口：具名导入 + 默认插件
 import NexaUI, { NButton, NInput } from "nexa-ui";
 import "nexa-ui/style.css";
+
+const app = createApp(App);
+app.use(NexaUI); // 自动注册全部组件及 motion 指令
 ```
 
-Vue 与 `@vueuse/motion` 作为 peer / external，不会被打进产物。
+类型同样从正式入口导入：
+
+```ts
+import type { Size, Variant, Status, Position } from "nexa-ui";
+```
+
+以下路径**不对外公开**，包管理器与构建工具会拒绝解析：
+
+- `nexa-ui/src/...`（仓库源码，包含演示页、测试、私有模块）
+- `nexa-ui/dist/components/...`、`nexa-ui/dist/composables/...` 等深层路径（内部实现，可能随版本变动）
+- 演示页面（`src/App.vue`、`src/main.ts`）和 `docs/` 不会进入 tarball
+
+如需引入单个组件，使用具名导入 `import { NButton } from "nexa-ui"`；现代打包工具可对 ESM 产物做 tree-shaking。
+
+## 消费者验证（完全本地）
+
+为确认「打包出的产物」真的能被外部项目安装和使用，仓库内置了一条不发布到 npm、不需要网络的验证路径：
+
+```powershell
+npm run verify:consumer
+```
+
+该命令由 [scripts/verify-consumer.ps1](scripts/verify-consumer.ps1) 编排，依次执行：
+
+1. `npm run build:lib` 构建组件库；
+2. `npm pack --ignore-scripts` 在仓库根生成 `nexa-ui-0.1.0.tgz`；
+3. 在隔离工程 [examples/consumer/](examples/consumer/) 中通过 `file:../../nexa-ui-0.1.0.tgz` 安装该 tarball（而非引用 `src` 源码）；
+4. 对消费者工程做 `vue-tsc --noEmit` 类型检查与 `vite build` 构建；
+5. 运行 [verify.mjs](examples/consumer/verify.mjs) 校验：
+   - 默认导出含 `install()` 插件，全部 11 个具名组件可导入；
+   - `nexa-ui/style.css` 存在且非空；
+   - `files` 白名单仅为 `dist`，`exports['.'].import` 指向 `dist/`；
+   - `nexa-ui/src/...`、深层 `dist` 路径被拒绝解析；
+   - 发布产物中不含测试、演示页等私有文件。
+
+全部检查通过会输出 `Consumer verification PASSED.`，非零退出码即表示发布物不可交付。
+
+> 该验证工程是 `private: true` 的临时工程，仅用于本地校验，不会被发布，其 `node_modules/`、`dist-consumer/` 和根目录的 `*.tgz` 均已在 `.gitignore` 中忽略。
 
 ## 失败排查
 

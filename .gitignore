@@ -26,3 +26,8 @@ coverage/
 .cache/
 docs/.vitepress/cache/
 docs/.vitepress/dist/
+
+# Packed tarballs / consumer verification artifacts
+*.tgz
+examples/consumer/node_modules/
+examples/consumer/dist-consumer/
