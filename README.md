@@ -31,20 +31,21 @@ npm run docs:dev
 
 所有命令均在仓库根目录执行，使用 npm scripts 统一入口。
 
-| 命令                      | 说明                                                              |
-| ------------------------- | ----------------------------------------------------------------- |
-| `npm run dev`             | 启动 Vite 开发服务器（组件预览），端口 3000，支持 HMR             |
-| `npm run build`           | 类型检查 + 构建组件库产物到 `dist/`（ESM + CJS + 类型声明 + CSS） |
-| `npm run build:only`      | 仅构建组件库，跳过类型检查                                        |
-| `npm run preview`         | 本地预览构建产物                                                  |
-| `npm run typecheck`       | 使用 vue-tsc 进行 TypeScript 类型检查                             |
-| `npm test`                | 运行全部单元测试（单次，CI 模式）                                 |
-| `npm run test:watch`      | 以监听模式运行测试                                                |
-| `npm run test:coverage`   | 运行测试并生成覆盖率报告（`coverage/` 目录）                      |
-| `npm run docs:dev`        | 启动 VitePress 文档开发服务器，端口 3001                          |
-| `npm run docs:build`      | 构建静态文档站点到 `docs/.vitepress/dist/`                        |
-| `npm run docs:preview`    | 预览构建后的文档站点                                              |
-| `npm run verify:consumer` | 打包并在临时消费者项目中安装，验证类型、导入和产物边界            |
+| 命令                      | 说明                                                                                               |
+| ------------------------- | -------------------------------------------------------------------------------------------------- |
+| `npm run dev`             | 启动 Vite 开发服务器（组件预览），端口 3000，支持 HMR                                              |
+| `npm run build`           | 类型检查 + 构建组件库产物到 `dist/`（ESM + CJS + 类型声明 + CSS）                                  |
+| `npm run build:only`      | 仅构建组件库，跳过类型检查                                                                         |
+| `npm run preview`         | 本地预览构建产物                                                                                   |
+| `npm run typecheck`       | 使用 vue-tsc 进行 TypeScript 类型检查                                                              |
+| `npm test`                | 运行全部单元测试（单次，CI 模式）                                                                  |
+| `npm run test:watch`      | 以监听模式运行测试                                                                                 |
+| `npm run test:coverage`   | 运行测试并生成覆盖率报告（`coverage/` 目录）                                                       |
+| `npm run docs:dev`        | 启动 VitePress 文档开发服务器，端口 3001                                                           |
+| `npm run docs:build`      | 构建静态文档站点到 `docs/.vitepress/dist/`                                                         |
+| `npm run docs:preview`    | 预览构建后的文档站点                                                                               |
+| `npm run verify`          | **质量门禁入口**：依次执行类型检查、组件测试、组件构建、文档构建、打包后消费者验证，任一失败即中断 |
+| `npm run verify:consumer` | 打包并在临时消费者项目中安装，验证类型、导入和产物边界                                             |
 
 ## 技术栈与锁定版本
 
@@ -133,6 +134,72 @@ dist/
 
 任何深路径导入（如 `nexa-ui/src/components/Button`、`nexa-ui/dist/nexa-ui.js`）都会被 Node.js / 打包工具拒绝。`src/` 下的文件是私有实现，不属于公开 API。
 
+## 质量门禁
+
+仓库内置一条由五个检查串联的质量门禁，CI 与本地执行**完全相同的命令**，不会出现"CI 绿、本地红"或反之的情况。门禁不使用任何发布凭据、Docker 或外部托管构建服务。
+
+### 门禁组成
+
+`npm run verify` 按顺序执行以下五步，前一步失败则立即中断，不会继续执行后续步骤：
+
+| 顺序 | 命令                                      | 阻断内容                                     |
+| ---- | ----------------------------------------- | -------------------------------------------- |
+| 1    | `npm run typecheck`                       | TypeScript 类型错误（vue-tsc）               |
+| 2    | `npm test`                                | 单元测试失败（112 个用例）                   |
+| 3    | `npm run build`                           | 组件库构建失败或类型声明生成失败             |
+| 4    | `npm run docs:build`                      | VitePress 文档构建失败                       |
+| 5    | `npm run verify:consumer -- --skip-build` | 打包后消费者安装、类型解析、公开边界检查失败 |
+
+第 5 步使用 `--skip-build` 复用第 3 步已生成的 `dist/`，避免重复构建；它会将产物打包为 `.tgz`，在临时目录创建干净的消费者项目并安装，验证真实消费路径。
+
+### CI 配置
+
+CI 工作流定义在 [.github/workflows/ci.yml](file:///e:/newGsb/questions/GSB-006/Steve/.github/workflows/ci.yml)，在每次 push 和 pull request 时运行：
+
+1. `actions/checkout@v4` 拉取源码
+2. `actions/setup-node@v4` 安装 Node.js 20（与 `.nvmrc`、`engines` 一致），启用 npm 缓存
+3. `npm ci` 从 `package-lock.json` 安装锁定依赖
+4. `npm run verify` 执行完整门禁
+
+矩阵在 `ubuntu-latest` 和 `windows-latest` 上各跑一次，确保跨平台一致。工作流不包含任何 `secrets`、发布步骤或外部服务调用。
+
+### 在 Windows 上本地复现
+
+贡献者在提交 PR 前应在本地执行同一条命令，与 CI 完全一致：
+
+```powershell
+# 1. 确认 Node 版本 >= 20
+node --version
+
+# 2. 从锁定依赖安装（不要用 npm install，避免意外更新 lock 文件）
+npm ci
+
+# 3. 运行完整质量门禁
+npm run verify
+```
+
+如果只想复现其中某一步的失败，可以单独运行对应的脚本：
+
+```powershell
+npm run typecheck          # 只跑类型检查
+npm test                   # 只跑组件测试
+npm run build              # 只跑组件构建
+npm run docs:build         # 只跑文档构建
+npm run verify:consumer    # 只跑打包后消费者验证（会自行构建）
+```
+
+### 构建产物不进源码
+
+以下路径均在 [.gitignore](file:///e:/newGsb/questions/GSB-006/Steve/.gitignore) 中，不会被提交：
+
+- `dist/` — 组件库构建产物
+- `coverage/` — 测试覆盖率报告
+- `*.tgz` — `npm pack` 生成的 tarball
+- `docs/.vite/dist/`、`docs/.vitepress/cache/` — 文档构建产物和缓存
+- `node_modules/` — 依赖
+
+`npm run verify` 产生的临时消费者项目位于系统临时目录，脚本结束后自动清理。
+
 ## 消费者验证（完全本地）
 
 `npm run verify:consumer` 提供一条不依赖 npm registry 的端到端验证路径，模拟接入方拿到 tarball 后的真实安装和使用流程：
@@ -191,6 +258,9 @@ npm run verify:consumer
 ├── vite.lib.config.ts           # Vite 组件库构建配置
 ├── scripts/
 │   └── verify-consumer.mjs      # 本地消费者验证脚本
+├── .github/
+│   └── workflows/
+│       └── ci.yml               # CI 质量门禁工作流
 ├── tsconfig.json                # TypeScript 配置
 ├── tsconfig.node.json           # 构建脚本的 TS 配置
 ├── env.d.ts                     # 环境类型声明（.vue、virtual:uno.css）
@@ -200,29 +270,29 @@ npm run verify:consumer
 
 ## 干净目录复现步骤
 
-在全新克隆的目录中，按以下顺序操作可得到一致结果：
+在全新克隆的目录中，一条命令即可复现与 CI 完全一致的质量门禁：
 
 ```bash
 # 1. 确认 Node 版本 >= 20
 node --version   # 应输出 v20.x 或 v22.x
 
-# 2. 安装依赖（必须使用 npm ci 而非 npm install）
+# 2. 从锁定依赖安装（必须使用 npm ci 而非 npm install）
 npm ci
 
-# 3. 类型检查（应无错误退出）
-npm run typecheck
+# 3. 运行完整质量门禁（类型检查 + 测试 + 构建 + 文档 + 消费者验证）
+npm run verify
+```
 
-# 4. 运行测试（应全部通过，112 tests passed）
-npm test
+如需分步排查，可单独运行每一道门禁：
 
-# 5. 构建组件库（应在 dist/ 生成全部产物）
-npm run build
+```bash
+npm run typecheck       # 类型检查（应无错误退出）
+npm test                # 运行测试（应全部通过，112 tests passed）
+npm run build           # 构建组件库（应在 dist/ 生成全部产物）
+npm run docs:build      # 构建文档（应在 docs/.vitepress/dist/ 生成静态站点）
+npm run verify:consumer # 打包后消费者验证（应 10/10 通过）
 
-# 6. 构建文档（应在 docs/.vitepress/dist/ 生成静态站点）
-npm run docs:build
-
-# 7. 可选：启动开发服务器手动验证
-npm run dev
+npm run dev             # 可选：启动开发服务器手动验证
 ```
 
 ## 失败定位指南
@@ -235,6 +305,17 @@ npm run dev
   2. 删除 `node_modules` 后重试：`rm -r node_modules; npm ci`。
   3. 确认 npm 版本 >= 10：`npm --version`。
   4. 确认 Node 版本：`node --version`，版本不满足时使用 `nvm use` 或安装 Node 20+。
+
+### 质量门禁失败（`npm run verify`）
+
+- **现象**：`npm run verify` 在某一步中断并返回非零退出码。
+- **定位**：终端输出会显示是哪一道门禁失败（typecheck / test / build / docs:build / verify:consumer）。`&&` 链式调用确保前一步失败后不会执行后续步骤，因此**最后一条错误输出就是失败原因**。
+- **排查**：
+  1. 根据失败的门禁名称，单独运行对应命令查看完整错误（如 `npm run typecheck`）。
+  2. 若 typecheck 和 test 均通过但 build 失败，说明是打包阶段问题，运行 `npm run build:only` 跳过类型检查查看 Vite 错误。
+  3. 若 verify:consumer 失败，说明公开边界或打包产物有问题，参见下方"消费者验证失败"小节。
+  4. 在 Windows 上如果 `&&` 行为异常，确认使用的是 npm 10+（npm 通过 cmd.exe 执行脚本，原生支持 `&&`）。
+- **CI 与本地一致**：CI 只执行 `npm ci && npm run verify`，不会运行任何本地没有的额外检查。如果 CI 红而本地绿，先执行 `npm ci` 清除可能的本地依赖漂移，再重跑 `npm run verify`。
 
 ### 类型检查失败（`npm run typecheck`）
 

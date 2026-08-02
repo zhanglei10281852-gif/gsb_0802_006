@@ -47,6 +47,7 @@
     "docs:build": "vitepress build docs",
     "docs:preview": "vitepress preview docs --port 3001",
     "prepublishOnly": "npm run build",
+    "verify": "npm run typecheck && npm test && npm run build && npm run docs:build && npm run verify:consumer -- --skip-build",
     "verify:consumer": "node scripts/verify-consumer.mjs"
   },
   "peerDependencies": {

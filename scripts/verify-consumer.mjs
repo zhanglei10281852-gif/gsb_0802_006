@@ -42,9 +42,23 @@ function run(cmd, opts = {}) {
 
 console.log(`\n${BOLD}Nexa UI — 本地消费者验证${RESET}\n`);
 
-// ── Step 1: Build ──────────────────────────────────────────────────
-console.log(`${INFO} 1/6  构建组件库...`);
-run("npm run build", { stdio: "pipe" });
+const skipBuild = process.argv.includes("--skip-build");
+
+// ── Step 1: Build (or verify dist exists) ──────────────────────────
+if (skipBuild) {
+  console.log(`${INFO} 1/6  跳过构建（--skip-build），检查 dist/ 是否存在...`);
+  assert(
+    existsSync(join(ROOT, "dist", "nexa-ui.js")) &&
+      existsSync(join(ROOT, "dist", "nexa-ui.cjs")) &&
+      existsSync(join(ROOT, "dist", "style.css")) &&
+      existsSync(join(ROOT, "dist", "index.d.ts")),
+    "dist/ 不完整，请先运行 npm run build",
+  );
+  console.log(`${PASS} dist/ 产物完整`);
+} else {
+  console.log(`${INFO} 1/6  构建组件库...`);
+  run("npm run build", { stdio: "pipe" });
+}
 
 // ── Step 2: Pack ───────────────────────────────────────────────────
 console.log(`${INFO} 2/6  打包 tarball (npm pack)...`);
