@@ -2,6 +2,8 @@
 
 Nexa UI 是一个现代化的 Vue 3 组件库，采用原子设计理念，注重设计系统、开发者体验和可访问性。
 
+> **贡献者请先阅读** [CONTRIBUTING.md](file:///e:/newGsb/questions/GSB-006/Steve/CONTRIBUTING.md)，了解日常开发流程、质量门禁和发布边界。
+
 ## 环境要求
 
 | 工具    | 最低版本 | 推荐版本         |

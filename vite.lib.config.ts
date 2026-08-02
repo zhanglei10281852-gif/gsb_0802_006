@@ -10,7 +10,12 @@ export default defineConfig({
     UnoCSS(),
     dts({
       include: ["src/**/*.ts", "src/**/*.vue"],
-      exclude: ["src/**/*.test.ts", "src/App.vue", "src/main.ts", "src/test-setup.ts", "src/counter.ts"],
+      exclude: [
+        "src/**/*.test.ts",
+        "src/App.vue",
+        "src/main.ts",
+        "src/test-setup.ts",
+      ],
       outDir: "dist",
       rollupTypes: true,
       tsconfigPath: resolve(__dirname, "tsconfig.json"),
