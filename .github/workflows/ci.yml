@@ -1,0 +1,45 @@
+name: CI
+
+# 仓库内质量门禁。
+# 设计约定（与 README「质量门禁」一节一致）：
+# - 从锁定依赖开始：一律 npm ci，不使用 npm install；
+# - 每个检查独立成步，任一失败即整体变红，后续步骤不执行；
+# - 步骤命令与本地 npm scripts 完全同源，贡献者在 Windows 上可用同一命令复现；
+# - 不使用任何发布凭据，不发布 npm，不上传构建产物，不依赖外部托管构建服务。
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  gate:
+    name: 质量门禁
+    runs-on: windows-latest
+    steps:
+      - name: 拉取源码
+        uses: actions/checkout@v4
+
+      - name: Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm # 仅缓存 npm 下载缓存，键为 package-lock.json 哈希；node_modules 始终由 npm ci 重建
+
+      - name: 锁定依赖安装（npm ci）
+        run: npm ci
+
+      - name: 类型检查
+        run: npm run typecheck
+
+      - name: 组件测试
+        run: npm run test
+
+      - name: 组件库构建
+        run: npm run build
+
+      - name: 文档构建
+        run: npm run docs:build
+
+      - name: 打包后消费验证
+        run: npm run test:package

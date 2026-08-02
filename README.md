@@ -63,6 +63,36 @@ import NButton from "nexa-ui/src/components/Button/NButton.vue"; // ❌ 解析�
 
 验证通过后临时目录自动清理；失败时保留在 `.package-test/` 供排查。
 
+## 质量门禁
+
+仓库内置 CI 门禁（`.github/workflows/ci.yml`，Windows runner）。门禁不持有任何发布凭据、不发布 npm、不上传构建产物，只做检查；所有步骤命令与本地 npm scripts **完全同源**，不存在 CI 一套、本地一套。
+
+每个检查独立成步，任一失败即整体变红并阻断后续步骤：
+
+| 门禁步骤 | 本地复现命令（Windows 同样适用） |
+| -------- | -------------------------------- |
+| 锁定依赖安装 | `npm ci` |
+| 类型检查 | `npm run typecheck` |
+| 组件测试 | `npm run test` |
+| 组件库构建 | `npm run build` |
+| 文档构建 | `npm run docs:build` |
+| 打包后消费验证 | `npm run test:package` |
+
+贡献者在本地复现门禁失败的方式：
+
+```bash
+npm ci            # 与门禁第一步一致：严格按 package-lock.json 重建 node_modules
+npm run verify    # 依次执行上表全部 5 项检查，第一步失败即停止，与门禁行为一致
+```
+
+若只需复现某一步（例如 CI 红在"文档构建"），直接单独运行上表对应命令即可；`test:package` 失败时现场保留在 `.package-test/`。
+
+防缓存事故约定：
+
+- 依赖只通过 `npm ci` 安装；`.npmrc` 设置 `engine-strict=true`，Node 版本不满足 `engines`（>=20）时安装立即失败，不会带病继续；
+- CI 仅缓存 npm 下载缓存（键为 `package-lock.json` 哈希），`node_modules` 每次由 `npm ci` 全量重建；
+- 构建输出（`dist/`、`docs/.vitepress/dist/`、`.package-test/`、`*.tgz`）全部在 `.gitignore` 中，门禁只验证当前源码实时产出的结果，不存在把旧构建输出混入源码的路径。
+
 ## 依赖版本说明
 
 版本由 `package.json` 的版本范围 + `package-lock.json` 共同锁定，使用 `npm ci` 保证任何机器安装结果一致。关键版本：
