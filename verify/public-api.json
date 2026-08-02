@@ -1,0 +1,32 @@
+{
+  "$comment": "Single source of truth for Nexa UI's PUBLIC capability surface. The consumer verification (verify/run.mjs) checks that all four observation points a release owner cares about agree with this list: (1) the built type declarations dist/index.d.ts, (2) the style entry nexa-ui/style.css, (3) the docs (a page + sidebar link per component), and (4) the installed-consumer runtime + types. Editing components/types WITHOUT updating this file (or vice versa) makes the gate fail identically locally and in CI. This manifest does not define or change any API — it only records what is already public.",
+  "packageName": "nexa-ui",
+  "styleEntry": "nexa-ui/style.css",
+  "components": [
+    "NButton",
+    "NInput",
+    "NCard",
+    "NAvatar",
+    "NTabs",
+    "NBreadcrumb",
+    "NToast",
+    "NModal",
+    "NSkeleton",
+    "NTable",
+    "NBadge"
+  ],
+  "types": ["Size", "Variant", "Status", "Position", "Column"],
+  "componentDocPages": {
+    "NButton": "button",
+    "NInput": "input",
+    "NCard": "card",
+    "NAvatar": "avatar",
+    "NTabs": "tabs",
+    "NBreadcrumb": "breadcrumb",
+    "NToast": "toast",
+    "NModal": "modal",
+    "NSkeleton": "skeleton",
+    "NTable": "table",
+    "NBadge": "badge"
+  }
+}

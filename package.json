@@ -12,7 +12,66 @@
     "typescript",
     "unocss"
   ],
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  },
+  "files": [
+    "dist/nexa-ui.js",
+    "dist/nexa-ui.umd.cjs",
+    "dist/nexa-ui.css",
+    "dist/index.d.ts"
+  ],
+  "main": "./dist/nexa-ui.umd.cjs",
+  "module": "./dist/nexa-ui.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/nexa-ui.js",
+      "require": "./dist/nexa-ui.umd.cjs"
+    },
+    "./style.css": "./dist/nexa-ui.css",
+    "./package.json": "./package.json"
+  },
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "preview": "vite preview",
+    "build": "vite build",
+    "gate": "node scripts/gate.mjs",
+    "gate:no-install": "node scripts/gate.mjs --no-install",
+    "verify:pack": "node verify/run.mjs",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "vitepress build docs",
+    "docs:preview": "vitepress preview docs"
+  },
   "peerDependencies": {
     "vue": "~3.4.0"
+  },
+  "dependencies": {
+    "@vueuse/motion": "2.2.6"
+  },
+  "devDependencies": {
+    "@iconify-json/carbon": "1.1.37",
+    "@iconify-json/mdi": "1.1.68",
+    "@testing-library/vue": "8.1.0",
+    "@types/node": "20.16.11",
+    "@vitejs/plugin-vue": "5.1.4",
+    "@vue/test-utils": "2.4.6",
+    "jsdom": "24.1.3",
+    "typescript": "5.4.5",
+    "unocss": "0.62.4",
+    "vite": "5.4.11",
+    "vite-plugin-dts": "4.2.4",
+    "vitepress": "1.4.1",
+    "vitest": "2.1.4",
+    "vue": "3.4.38",
+    "vue-tsc": "2.1.10"
   }
 }

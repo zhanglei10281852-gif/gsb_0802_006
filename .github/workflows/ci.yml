@@ -1,0 +1,47 @@
+# Quality gate for Nexa UI.
+#
+# CI does NOT run its own bespoke checklist — it invokes the exact same gate a
+# contributor runs locally (`npm run gate`), so CI and local can never drift into
+# two different sets of checks.
+#
+# Deliberately absent:
+#   - no publish credentials / npm token (the gate never publishes),
+#   - no external or hosted build service (everything runs on the runner),
+#   - no dependency cache: the prior incident was a stale cache making an
+#     unbuilt/unverified change look green, so we always install fresh from the
+#     lockfile via `npm ci`.
+name: gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# No write permissions — this workflow only validates, never releases.
+permissions:
+  contents: read
+
+concurrency:
+  group: gate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    # Windows is a first-class target for this project; run the gate there so CI
+    # reproduces exactly what a contributor sees on Windows.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Use Node.js 20 (matches engines >=20)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          # Intentionally NO `cache:` — fresh install every run so a stale
+          # dependency cache cannot mask a real failure.
+
+      - name: Run the unified quality gate
+        # `npm run gate` starts from `npm ci` (locked deps) then blocks on the
+        # first failure across: typecheck → test → build → docs:build →
+        # verify:pack, and asserts the working tree stays clean.
+        run: npm run gate
