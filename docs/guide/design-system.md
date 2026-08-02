@@ -29,14 +29,14 @@
 ## 排版系统
 
 ```css
---font-sans: "Inter", -apple-system, sans-serif;
---font-mono: "JetBrains Mono", monospace;
+--nexa-font-sans: "Inter", -apple-system, sans-serif;
+--nexa-font-mono: "JetBrains Mono", monospace;
 
---text-xs: 0.75rem; /* 12px */
---text-sm: 0.875rem; /* 14px */
---text-base: 1rem; /* 16px */
---text-lg: 1.125rem; /* 18px */
---text-xl: 1.25rem; /* 20px */
+--nexa-text-xs: 0.75rem; /* 12px */
+--nexa-text-sm: 0.875rem; /* 14px */
+--nexa-text-base: 1rem; /* 16px */
+--nexa-text-lg: 1.125rem; /* 18px */
+--nexa-text-xl: 1.25rem; /* 20px */
 ```
 
 ## 动画时长

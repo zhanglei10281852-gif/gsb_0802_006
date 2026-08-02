@@ -25,3 +25,9 @@ coverage/
 .cache/
 docs/.vitepress/cache/
 docs/.vitepress/dist/
+
+# Packed tarballs
+*.tgz
+
+# Local consumer verification temp directory
+.consumer-test/

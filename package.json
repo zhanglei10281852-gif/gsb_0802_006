@@ -12,7 +12,64 @@
     "typescript",
     "unocss"
   ],
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  },
+  "main": "./dist/nexa-ui.cjs",
+  "module": "./dist/nexa-ui.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/nexa-ui.js",
+      "require": "./dist/nexa-ui.cjs"
+    },
+    "./style.css": "./dist/style.css",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build --config vite.lib.config.ts",
+    "build:only": "vite build --config vite.lib.config.ts",
+    "preview": "vite preview",
+    "typecheck": "vue-tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "docs:dev": "vitepress dev docs --port 3001",
+    "docs:build": "vitepress build docs",
+    "docs:preview": "vitepress preview docs --port 3001",
+    "prepublishOnly": "npm run build",
+    "verify": "npm run typecheck && npm test && npm run build && npm run docs:build && npm run verify:consumer -- --skip-build",
+    "verify:consumer": "node scripts/verify-consumer.mjs"
+  },
   "peerDependencies": {
+    "@vueuse/motion": "^2.2.0",
     "vue": "~3.4.0"
+  },
+  "devDependencies": {
+    "@iconify-json/carbon": "1.2.1",
+    "@iconify-json/mdi": "1.2.1",
+    "@testing-library/jest-dom": "6.6.3",
+    "@testing-library/vue": "8.1.0",
+    "@vitejs/plugin-vue": "5.2.1",
+    "@vue/test-utils": "2.4.6",
+    "@vueuse/motion": "2.2.6",
+    "jsdom": "25.0.1",
+    "typescript": "5.3.3",
+    "unocss": "0.62.4",
+    "vite": "5.4.14",
+    "vite-plugin-dts": "4.3.0",
+    "vitepress": "1.5.0",
+    "vitest": "2.1.8",
+    "vue": "3.4.38",
+    "vue-tsc": "2.1.10"
   }
 }

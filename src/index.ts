@@ -29,9 +29,11 @@ export {
 
 // Types
 export * from "./types";
+export type { Column } from "./components/Table/types";
 
 // Styles
 import "./styles/index.css";
+import "virtual:uno.css";
 
 // Plugin
 const components: Record<string, Component> = {
