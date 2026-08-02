@@ -3,7 +3,12 @@ node_modules/
 
 # Build output
 dist/
+dist-app/
 *.local
+
+# Vite / tooling cache
+.cache/
+.vite/
 
 # Editor
 .vscode/*
@@ -25,3 +30,9 @@ coverage/
 .cache/
 docs/.vitepress/cache/
 docs/.vitepress/dist/
+
+# Packed tarballs / consumer verification artifacts
+*.tgz
+examples/consumer/node_modules/
+examples/consumer/dist-consumer/
+examples/consumer/package-lock.json

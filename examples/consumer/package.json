@@ -1,0 +1,22 @@
+{
+  "name": "nexa-ui-consumer-verify",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Local consumer verification for the packed nexa-ui tarball. Not published.",
+  "scripts": {
+    "typecheck": "vue-tsc --noEmit",
+    "build": "vue-tsc --noEmit && vite build",
+    "verify": "node verify.mjs"
+  },
+  "dependencies": {
+    "nexa-ui": "file:../../nexa-ui-0.1.0.tgz",
+    "vue": "~3.4.26"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.0.4",
+    "typescript": "~5.3.3",
+    "vite": "^5.2.10",
+    "vue-tsc": "^2.0.16"
+  }
+}

@@ -1,4 +1,5 @@
 import type { App, Component } from "vue";
+import { MotionPlugin } from "@vueuse/motion";
 
 // Components
 import { NButton } from "./components/Button";
@@ -50,6 +51,7 @@ const components: Record<string, Component> = {
 
 export default {
   install(app: App) {
+    app.use(MotionPlugin);
     Object.entries(components).forEach(([name, component]) => {
       app.component(name, component);
     });
