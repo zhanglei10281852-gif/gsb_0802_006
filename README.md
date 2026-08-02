@@ -4,10 +4,10 @@ Nexa UI 是一个现代化的 Vue 3 组件库，采用原子设计理念，注�
 
 ## 环境要求
 
-| 工具 | 最低版本 | 推荐版本 |
-| ---- | -------- | -------- |
-| Node.js | 20.0.0 | 20.x LTS 或 22.x |
-| npm | 10.0.0 | 10.x |
+| 工具    | 最低版本 | 推荐版本         |
+| ------- | -------- | ---------------- |
+| Node.js | 20.0.0   | 20.x LTS 或 22.x |
+| npm     | 10.0.0   | 10.x             |
 
 > 本项目不依赖 Docker 或远程构建服务，所有操作均在本地完成。
 > 仓库根目录包含 `.nvmrc` 文件，使用 nvm 时可通过 `nvm use` 切换到正确版本。
@@ -31,39 +31,40 @@ npm run docs:dev
 
 所有命令均在仓库根目录执行，使用 npm scripts 统一入口。
 
-| 命令 | 说明 |
-| ---- | ---- |
-| `npm run dev` | 启动 Vite 开发服务器（组件预览），端口 3000，支持 HMR |
-| `npm run build` | 类型检查 + 构建组件库产物到 `dist/`（ESM + CJS + 类型声明 + CSS） |
-| `npm run build:only` | 仅构建组件库，跳过类型检查 |
-| `npm run preview` | 本地预览构建产物 |
-| `npm run typecheck` | 使用 vue-tsc 进行 TypeScript 类型检查 |
-| `npm test` | 运行全部单元测试（单次，CI 模式） |
-| `npm run test:watch` | 以监听模式运行测试 |
-| `npm run test:coverage` | 运行测试并生成覆盖率报告（`coverage/` 目录） |
-| `npm run docs:dev` | 启动 VitePress 文档开发服务器，端口 3001 |
-| `npm run docs:build` | 构建静态文档站点到 `docs/.vitepress/dist/` |
-| `npm run docs:preview` | 预览构建后的文档站点 |
+| 命令                      | 说明                                                              |
+| ------------------------- | ----------------------------------------------------------------- |
+| `npm run dev`             | 启动 Vite 开发服务器（组件预览），端口 3000，支持 HMR             |
+| `npm run build`           | 类型检查 + 构建组件库产物到 `dist/`（ESM + CJS + 类型声明 + CSS） |
+| `npm run build:only`      | 仅构建组件库，跳过类型检查                                        |
+| `npm run preview`         | 本地预览构建产物                                                  |
+| `npm run typecheck`       | 使用 vue-tsc 进行 TypeScript 类型检查                             |
+| `npm test`                | 运行全部单元测试（单次，CI 模式）                                 |
+| `npm run test:watch`      | 以监听模式运行测试                                                |
+| `npm run test:coverage`   | 运行测试并生成覆盖率报告（`coverage/` 目录）                      |
+| `npm run docs:dev`        | 启动 VitePress 文档开发服务器，端口 3001                          |
+| `npm run docs:build`      | 构建静态文档站点到 `docs/.vitepress/dist/`                        |
+| `npm run docs:preview`    | 预览构建后的文档站点                                              |
+| `npm run verify:consumer` | 打包并在临时消费者项目中安装，验证类型、导入和产物边界            |
 
 ## 技术栈与锁定版本
 
-| 依赖 | 版本 | 用途 |
-| ---- | ---- | ---- |
-| vue | 3.4.38 | 前端框架（peerDependency） |
-| @vueuse/motion | 2.2.6 | 动画指令 `v-motion`（peerDependency） |
-| vite | 5.4.14 | 开发服务器与构建工具 |
-| @vitejs/plugin-vue | 5.2.1 | Vite 的 Vue SFC 支持 |
-| typescript | 5.3.3 | TypeScript 编译器 |
-| vue-tsc | 2.1.10 | Vue SFC 类型检查 |
-| unocss | 0.62.4 | 原子化 CSS 引擎 |
-| @iconify-json/mdi | 1.2.1 | Material Design Icons 图标集 |
-| @iconify-json/carbon | 1.2.1 | Carbon Icons 图标集 |
-| vitest | 2.1.8 | 单元测试框架 |
-| @testing-library/vue | 8.1.0 | Vue 组件测试工具 |
-| @testing-library/jest-dom | 6.6.3 | DOM 断言匹配器 |
-| jsdom | 25.0.1 | 测试用 DOM 环境 |
-| vite-plugin-dts | 4.3.0 | 生成 TypeScript 类型声明文件 |
-| vitepress | 1.5.0 | 文档站点生成器 |
+| 依赖                      | 版本   | 用途                                  |
+| ------------------------- | ------ | ------------------------------------- |
+| vue                       | 3.4.38 | 前端框架（peerDependency）            |
+| @vueuse/motion            | 2.2.6  | 动画指令 `v-motion`（peerDependency） |
+| vite                      | 5.4.14 | 开发服务器与构建工具                  |
+| @vitejs/plugin-vue        | 5.2.1  | Vite 的 Vue SFC 支持                  |
+| typescript                | 5.3.3  | TypeScript 编译器                     |
+| vue-tsc                   | 2.1.10 | Vue SFC 类型检查                      |
+| unocss                    | 0.62.4 | 原子化 CSS 引擎                       |
+| @iconify-json/mdi         | 1.2.1  | Material Design Icons 图标集          |
+| @iconify-json/carbon      | 1.2.1  | Carbon Icons 图标集                   |
+| vitest                    | 2.1.8  | 单元测试框架                          |
+| @testing-library/vue      | 8.1.0  | Vue 组件测试工具                      |
+| @testing-library/jest-dom | 6.6.3  | DOM 断言匹配器                        |
+| jsdom                     | 25.0.1 | 测试用 DOM 环境                       |
+| vite-plugin-dts           | 4.3.0  | 生成 TypeScript 类型声明文件          |
+| vitepress                 | 1.5.0  | 文档站点生成器                        |
 
 > 完整依赖树锁定在 `package-lock.json` 中。**提交代码时必须同时提交 `package-lock.json`**，以确保团队成员和 CI 环境安装完全一致的依赖。
 
@@ -100,10 +101,63 @@ import "nexa-ui/style.css";
 ```
 
 > 动画功能需要消费者额外安装并注册 `@vueuse/motion`：
+>
 > ```ts
 > import { MotionPlugin } from "@vueuse/motion";
 > app.use(MotionPlugin);
 > ```
+
+## 包公开边界
+
+发布物（`npm pack` 生成的 tarball）只包含以下内容，**不包含 `src/`、`docs/`、构建脚本或演示页面**：
+
+```
+package.json
+README.md
+dist/
+├── index.d.ts        # 类型声明
+├── nexa-ui.js        # ESM
+├── nexa-ui.cjs       # CJS
+├── nexa-ui.js.map
+├── nexa-ui.cjs.map
+└── style.css
+```
+
+通过 `package.json` 的 `exports` 字段强制限定可导入路径：
+
+| 导入路径               | 说明                                                  |
+| ---------------------- | ----------------------------------------------------- |
+| `nexa-ui`              | 组件库主入口（默认导出插件 + 命名导出全部组件和类型） |
+| `nexa-ui/style.css`    | 完整样式表                                            |
+| `nexa-ui/package.json` | 包元数据（供工具链使用）                              |
+
+任何深路径导入（如 `nexa-ui/src/components/Button`、`nexa-ui/dist/nexa-ui.js`）都会被 Node.js / 打包工具拒绝。`src/` 下的文件是私有实现，不属于公开 API。
+
+## 消费者验证（完全本地）
+
+`npm run verify:consumer` 提供一条不依赖 npm registry 的端到端验证路径，模拟接入方拿到 tarball 后的真实安装和使用流程：
+
+1. 执行 `npm run build` 构建组件库
+2. 执行 `npm pack` 生成与发布完全一致的 `.tgz`
+3. 在系统临时目录创建一个干净的消费者项目
+4. 通过 `npm install <tarball>` 安装本地包及 peer dependencies（vue、@vueuse/motion）
+5. 写入消费者入口，覆盖全部公开导入方式（默认导入、命名导入、类型导入、CSS 导入）
+6. 用 `tsc --noEmit` 验证类型声明可被消费者项目正确解析
+7. 检查 10 项产物与边界条件：
+   - 默认导出是带 `install` 方法的插件对象
+   - CSS 包含设计令牌、UnoCSS 工具类和内联图标
+   - 发布物不含 `src/`、`docs/`、`App.vue`
+   - 深路径 `nexa-ui/src/*` 被 `exports` 阻断
+   - 类型声明导出全部 11 个组件和公共类型
+   - `exports` 字段仅暴露 `.` 和 `./style.css`
+8. 清理临时目录和 tarball
+
+```bash
+npm run verify:consumer
+# → 结果: 10/10 通过
+```
+
+该脚本位于 [scripts/verify-consumer.mjs](file:///e:/newGsb/questions/GSB-006/Steve/scripts/verify-consumer.mjs)，无需 Docker 或网络连接（除首次安装依赖外）。
 
 ## 项目结构
 
@@ -135,6 +189,8 @@ import "nexa-ui/style.css";
 ├── uno.config.ts                # UnoCSS 配置（主题色、快捷类）
 ├── vite.config.ts               # Vite 开发/测试配置（含 Vitest）
 ├── vite.lib.config.ts           # Vite 组件库构建配置
+├── scripts/
+│   └── verify-consumer.mjs      # 本地消费者验证脚本
 ├── tsconfig.json                # TypeScript 配置
 ├── tsconfig.node.json           # 构建脚本的 TS 配置
 ├── env.d.ts                     # 环境类型声明（.vue、virtual:uno.css）
@@ -217,6 +273,16 @@ npm run dev
   3. UnoCSS 图标警告（如 `failed to load icon "-"`）来自 Markdown 文本扫描，不影响构建结果。
 - **配置文件**：[docs/.vitepress/config.ts](file:///e:/newGsb/questions/GSB-006/Steve/docs/.vitepress/config.ts)
 
+### 消费者验证失败（`npm run verify:consumer`）
+
+- **现象**：10 项检查中有失败项。
+- **排查**：
+  1. **TypeScript 类型检查失败**：通常说明 `src/index.ts` 导出了类型但 `vite-plugin-dts` 未正确生成，或组件内部引用了未导出的类型。先运行 `npm run build` 检查 d.ts 生成是否有警告。
+  2. **深路径导入未阻断**：检查 `package.json` 的 `exports` 字段是否被意外修改，确认没有使用通配符导出。
+  3. **CSS 缺少图标/工具类**：检查 `uno.config.ts` 的 `collections` 配置和 `src/index.ts` 中是否导入了 `virtual:uno.css`。
+  4. **安装失败**：确认 `npm pack` 生成的 tarball 存在且未被杀毒软件锁定；删除根目录 `*.tgz` 后重试。
+- **脚本文件**：[scripts/verify-consumer.mjs](file:///e:/newGsb/questions/GSB-006/Steve/scripts/verify-consumer.mjs)
+
 ### 开发服务器启动失败
 
 - **端口被占用**：Vite 默认使用 3000 端口。若被占用，Vite 会自动尝试下一个可用端口，注意查看终端输出中的实际地址。
@@ -225,19 +291,19 @@ npm run dev
 
 ## 组件清单
 
-| 分类 | 组件 | 说明 |
-| ---- | ---- | ---- |
-| 基础 | NButton | 按钮：4 种变体、5 种尺寸、加载/禁用状态、图标支持 |
-| 基础 | NInput | 输入框：标签、帮助文本、验证状态、密码切换 |
-| 基础 | NCard | 卡片：头部/内容/底部插槽、悬停效果、可点击 |
-| 基础 | NAvatar | 头像：图片/字母/图标、圆形/方形、在线状态 |
-| 导航 | NTabs | 标签页：水平布局、下划线指示器、键盘导航、可关闭 |
-| 导航 | NBreadcrumb | 面包屑：可点击路径、分隔符、响应式折叠 |
-| 反馈 | NToast | 轻提示：4 种位置、4 种类型、自动关闭、进度条 |
-| 反馈 | NModal | 模态框：多种尺寸、拖拽、ESC 关闭、动画效果 |
-| 反馈 | NSkeleton | 骨架屏：文本/图片/卡片骨架、pulse/wave 动画 |
-| 数据 | NTable | 表格：排序、筛选、分页、斑马纹、虚拟滚动 |
-| 数据 | NBadge | 徽标：数字/点状、颜色变体、位置配置 |
+| 分类 | 组件        | 说明                                              |
+| ---- | ----------- | ------------------------------------------------- |
+| 基础 | NButton     | 按钮：4 种变体、5 种尺寸、加载/禁用状态、图标支持 |
+| 基础 | NInput      | 输入框：标签、帮助文本、验证状态、密码切换        |
+| 基础 | NCard       | 卡片：头部/内容/底部插槽、悬停效果、可点击        |
+| 基础 | NAvatar     | 头像：图片/字母/图标、圆形/方形、在线状态         |
+| 导航 | NTabs       | 标签页：水平布局、下划线指示器、键盘导航、可关闭  |
+| 导航 | NBreadcrumb | 面包屑：可点击路径、分隔符、响应式折叠            |
+| 反馈 | NToast      | 轻提示：4 种位置、4 种类型、自动关闭、进度条      |
+| 反馈 | NModal      | 模态框：多种尺寸、拖拽、ESC 关闭、动画效果        |
+| 反馈 | NSkeleton   | 骨架屏：文本/图片/卡片骨架、pulse/wave 动画       |
+| 数据 | NTable      | 表格：排序、筛选、分页、斑马纹、虚拟滚动          |
+| 数据 | NBadge      | 徽标：数字/点状、颜色变体、位置配置               |
 
 ## 设计系统
 

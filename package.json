@@ -25,7 +25,8 @@
       "import": "./dist/nexa-ui.js",
       "require": "./dist/nexa-ui.cjs"
     },
-    "./style.css": "./dist/style.css"
+    "./style.css": "./dist/style.css",
+    "./package.json": "./package.json"
   },
   "files": [
     "dist"
@@ -44,14 +45,16 @@
     "test:coverage": "vitest run --coverage",
     "docs:dev": "vitepress dev docs --port 3001",
     "docs:build": "vitepress build docs",
-    "docs:preview": "vitepress preview docs --port 3001"
+    "docs:preview": "vitepress preview docs --port 3001",
+    "prepublishOnly": "npm run build",
+    "verify:consumer": "node scripts/verify-consumer.mjs"
   },
   "peerDependencies": {
     "@vueuse/motion": "^2.2.0",
     "vue": "~3.4.0"
   },
   "devDependencies": {
-    "@iconify-json/carbon": "^1.2.1",
+    "@iconify-json/carbon": "1.2.1",
     "@iconify-json/mdi": "1.2.1",
     "@testing-library/jest-dom": "6.6.3",
     "@testing-library/vue": "8.1.0",
